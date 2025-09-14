@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 DoRest Banking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .phone-mockup {
+            width: 300px;
+            height: 600px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 25px;
+            background: #000;
+            border-radius: 0 0 15px 15px;
+            z-index: 10;
+        }
+        
+        .push-notification {
+            position: absolute;
+            top: 40px;
+            left: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transform: translateY(-100px);
+            opacity: 0;
+            transition: all 0.5s ease;
+            z-index: 20;
+        }
+        
+        .push-notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .phone-wallpaper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            opacity: 0.8;
+        }
+        
+        .app-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            margin: 10px;
+        }
+        
+        .status-bar {
+            position: absolute;
+            top: 5px;
+            left: 20px;
+            right: 20px;
+            height: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 15;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .team-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .score-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50" x-data="dorestApp()">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <i class="fas fa-trophy text-3xl"></i>
+                    <div>
+                        <h1 class="text-3xl font-bold">DoRest Banking System</h1>
+                        <p class="text-blue-100">Персонализированные банковские рекомендации</p>
+
+                    </div>
+                </div>
+                <div class="team-badge">
+                    <i class="fas fa-users"></i>
+                    <span>Команда DoRest</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Loading -->
+    <div x-show="loading" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 text-center">
+            <i class="fas fa-spinner fa-spin text-4xl text-blue-500 mb-4"></i>
+            <p class="text-lg font-medium" x-text="loadingMessage"></p>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div x-show="notification.show" x-transition class="fixed top-4 right-4 z-40">
+        <div :class="notification.type === 'success' ? 'bg-green-500' : 'bg-red-500'" class="text-white px-6 py-4 rounded-xl shadow-lg">
+            <div class="flex items-center">
+                <i :class="notification.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'" class="mr-3"></i>
+                <span x-text="notification.message"></span>
+                <button @click="notification.show = false" class="ml-4 text-white hover:text-gray-200">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Navigation -->
+        <div class="bg-white rounded-xl shadow-lg mb-8">
+            <nav class="flex border-b border-gray-200">
+                <button @click="activeTab = 'overview'" 
+                        :class="activeTab === 'overview' ? 'border-purple-500 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        class="py-4 px-6 border-b-2 font-medium text-sm transition-colors">
+                    <i class="fas fa-home mr-2"></i>Обзор
+                </button>
+                <button @click="activeTab = 'client'" 
+                        :class="activeTab === 'client' ? 'border-purple-500 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        class="py-4 px-6 border-b-2 font-medium text-sm transition-colors">
+                    <i class="fas fa-user mr-2"></i>Анализ клиента
+                </button>
+                <button @click="activeTab = 'bulk'" 
+                        :class="activeTab === 'bulk' ? 'border-purple-500 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        class="py-4 px-6 border-b-2 font-medium text-sm transition-colors">
+                    <i class="fas fa-users mr-2"></i>Массовая обработка
+                </button>
+                <button @click="activeTab = 'analytics'" 
+                        :class="activeTab === 'analytics' ? 'border-purple-500 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        class="py-4 px-6 border-b-2 font-medium text-sm transition-colors">
+                    <i class="fas fa-chart-pie mr-2"></i>Аналитика
+                </button>
+                <button @click="activeTab = 'demo'" 
+                        :class="activeTab === 'demo' ? 'border-purple-500 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        class="py-4 px-6 border-b-2 font-medium text-sm transition-colors">
+                    <i class="fas fa-mobile-alt mr-2"></i>Демо пуш-уведомлений
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="space-y-8">
+            <!-- Overview Tab -->
+            <div x-show="activeTab === 'overview'" class="space-y-6">
+                <div class="gradient-bg rounded-xl p-8 text-white">
+                    <h2 class="text-2xl font-bold mb-6">
+                        <i class="fas fa-trophy mr-3"></i>Система DoRest
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="bg-white bg-opacity-20 rounded-xl p-6 text-center">
+                            <i class="fas fa-users text-3xl mb-2"></i>
+                            <div class="text-2xl font-bold" x-text="dataSummary.total_clients || '60'"></div>
+                            <div class="text-sm">Клиентов</div>
+                        </div>
+                        <div class="bg-white bg-opacity-20 rounded-xl p-6 text-center">
+                            <i class="fas fa-credit-card text-3xl mb-2"></i>
+                            <div class="text-2xl font-bold" x-text="formatNumber(dataSummary.total_transactions)"></div>
+                            <div class="text-sm">Транзакций</div>
+                        </div>
+                        <div class="bg-white bg-opacity-20 rounded-xl p-6 text-center">
+                            <i class="fas fa-exchange-alt text-3xl mb-2"></i>
+                            <div class="text-2xl font-bold" x-text="formatNumber(dataSummary.total_transfers)"></div>
+                            <div class="text-sm">Переводов</div>
+                        </div>
+                        <div class="bg-white bg-opacity-20 rounded-xl p-6 text-center">
+                            <i class="fas fa-calendar-alt text-3xl mb-2"></i>
+                            <div class="text-2xl font-bold">3</div>
+                            <div class="text-sm">Месяца данных</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="text-xl font-semibold mb-4">
+                            <i class="fas fa-bullseye mr-2 text-purple-600"></i>Цель проекта
+                        </h3>
+                        <ul class="space-y-3 text-gray-600">
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                                Анализ поведения клиентов за 3 месяца
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                                Вычисление ожидаемой выгоды по продуктам
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                                Выбор самого полезного продукта
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                                Генерация персонализированных пуш-уведомлений
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="text-xl font-semibold mb-4">
+                            <i class="fas fa-star mr-2 text-yellow-500"></i>Система оценки
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Точность продукта</span>
+                                <span class="font-bold text-purple-600">до 20 баллов</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Качество пуша</span>
+                                <span class="font-bold text-purple-600">до 20 баллов</span>
+                            </div>
+                            <div class="border-t pt-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold">Максимум за клиента</span>
+                                    <span class="font-bold text-purple-600 text-lg">40 баллов</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Client Analysis Tab -->
+            <div x-show="activeTab === 'client'" class="space-y-6">
+                <div class="bg-gradient-to-br from-blue-50 to-purple-100 rounded-xl p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-search mr-2 text-blue-600"></i>Анализ клиента DoRest
+                    </h3>
+                    <div class="flex flex-wrap gap-4 items-end">
+                        <div class="flex-1 min-w-48">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Код клиента</label>
+                            <input type="number" x-model="selectedClientCode" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Введите код клиента (1-60)">
+                        </div>
+                        <button @click="analyzeClient()" 
+                                :disabled="!selectedClientCode || loading"
+                                class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2 rounded-lg hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105">
+                            <i class="fas fa-user-check mr-2" :class="{'fa-spin': loading}"></i>
+                            Анализировать
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="clientRecommendation" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h4 class="text-xl font-semibold text-gray-900 mb-6">
+                            <i class="fas fa-user mr-2 text-blue-500"></i>Информация о клиенте
+                        </h4>
+                        <div class="space-y-4" x-show="clientRecommendation">
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Имя:</span>
+                                <span class="font-semibold text-blue-600" x-text="clientRecommendation?.client_name"></span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Статус:</span>
+                                <span class="font-semibold text-purple-600" x-text="clientRecommendation?.client_status"></span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Возраст:</span>
+                                <span class="font-semibold text-gray-900" x-text="clientRecommendation?.client_age + ' лет'"></span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Баланс:</span>
+                                <span class="font-semibold text-green-600" x-text="formatAmount(clientRecommendation?.balance)"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h4 class="text-xl font-semibold text-gray-900 mb-6">
+                            <i class="fas fa-trophy mr-2 text-yellow-500"></i>Рекомендация DoRest
+                        </h4>
+                        <div class="space-y-4" x-show="clientRecommendation">
+                            <div class="text-center p-6 gradient-bg rounded-xl text-white">
+                                <div class="text-2xl font-bold mb-2" x-text="clientRecommendation?.recommended_product"></div>
+                                <div class="flex justify-center items-center space-x-4 mb-4">
+                                    <div class="score-circle bg-white bg-opacity-20">
+                                        <span x-text="clientRecommendation?.total_score + '/40'"></span>
+                                    </div>
+                                </div>
+                                <div class="text-sm bg-white bg-opacity-20 rounded-lg p-3">
+                                    <div>Точность: <span x-text="clientRecommendation?.accuracy_score + '/20'"></span></div>
+                                    <div>Качество пуша: <span x-text="clientRecommendation?.push_quality_score + '/20'"></span></div>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                                <div class="text-sm text-green-600 font-medium mb-2">Ожидаемая выгода</div>
+                                <div class="text-2xl font-bold text-green-700" x-text="formatAmount(clientRecommendation?.expected_benefit)"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="clientRecommendation" class="bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                    <h4 class="text-xl font-semibold text-gray-900 mb-6">
+                        <i class="fas fa-bell mr-2 text-purple-500"></i>Пуш-уведомление
+                    </h4>
+                    <div class="p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl border border-purple-200">
+                        <div class="text-lg text-gray-800" x-text="clientRecommendation?.push_notification"></div>
+                        <button @click="showPushDemo(clientRecommendation?.push_notification)" 
+                                class="mt-4 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-mobile-alt mr-2"></i>Показать на телефоне
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bulk Processing Tab -->
+            <div x-show="activeTab === 'bulk'" class="space-y-6">
+                <div class="bg-gradient-to-br from-green-50 to-blue-100 rounded-xl p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-users mr-2 text-green-600"></i>Массовая обработка DoRest
+                    </h3>
+                    <div class="flex flex-wrap gap-4">
+                        <button @click="processBulkRecommendations()" 
+                                :disabled="loading"
+                                class="bg-gradient-to-r from-green-600 to-teal-600 text-white px-6 py-3 rounded-xl hover:from-green-700 hover:to-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105">
+                            <i class="fas fa-cogs mr-2" :class="{'fa-spin': loading}"></i>
+                            Обработать всех
+                        </button>
+                        <button @click="exportToCsv()" 
+                                :disabled="loading || !bulkResults"
+                                class="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-6 py-3 rounded-xl hover:from-indigo-700 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105">
+                            <i class="fas fa-download mr-2"></i>
+                            Скачать CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="bulkResults" class="bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                    <h4 class="text-xl font-semibold text-gray-900 mb-6">
+                        <i class="fas fa-chart-bar mr-2 text-green-500"></i>Результаты DoRest
+                    </h4>
+                    
+                    <div class="mb-6 p-4 bg-green-50 rounded-lg">
+                        <div class="flex justify-between items-center">
+                            <span class="text-green-700 font-medium">Обработано клиентов:</span>
+                            <span class="text-2xl font-bold text-green-800" x-text="bulkResults?.total_processed || 0"></span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-500">Клиент</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-500">Продукт</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-500">Балл</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-500">Выгода</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-500">Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <template x-for="result in (showAllResults ? bulkResults?.results : bulkResults?.results?.slice(0, 10))" :key="result.client_code">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-4 py-3">
+                                            <div>
+                                                <div class="font-medium text-gray-900" x-text="result.client_name"></div>
+                                                <div class="text-gray-500" x-text="'Код: ' + result.client_code"></div>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800" x-text="result.product"></span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex items-center">
+                                                <div class="w-8 h-8 rounded-full bg-purple-600 text-white text-xs font-bold flex items-center justify-center mr-2" x-text="result.total_score"></div>
+                                                <span class="text-gray-500">/40</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <span class="text-green-600 font-medium" x-text="formatAmount(result.expected_benefit)"></span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <button @click="showPushDemo(result.push_notification)" 
+                                                    class="text-purple-600 hover:text-purple-800 font-medium">
+                                                <i class="fas fa-mobile-alt mr-1"></i>Демо
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div x-show="bulkResults?.results?.length > 10" class="mt-4 text-center">
+                        <button @click="showAllResults = !showAllResults" 
+                                class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition-colors">
+                            <span x-text="showAllResults ? 'Показать меньше' : 'Показать все (' + bulkResults?.results?.length + ')'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div x-show="activeTab === 'analytics'" class="space-y-6">
+                <div class="bg-gradient-to-br from-orange-50 to-red-100 rounded-xl p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-chart-pie mr-2 text-orange-600"></i>Аналитика DoRest
+                    </h3>
+                    <div class="flex flex-wrap gap-4">
+                        <button @click="loadAnalytics()" 
+                                :disabled="loading"
+                                class="bg-gradient-to-r from-orange-600 to-red-600 text-white px-6 py-3 rounded-xl hover:from-orange-700 hover:to-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105">
+                            <i class="fas fa-chart-bar mr-2" :class="{'fa-spin': loading}"></i>
+                            Загрузить аналитику
+                        </button>
+                        <button @click="exportAnalytics()" 
+                                :disabled="loading || !analytics"
+                                class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-xl hover:from-purple-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105">
+                            <i class="fas fa-file-excel mr-2"></i>
+                            Экспорт аналитики
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="analytics" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h4 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-trophy mr-2 text-yellow-500"></i>Производительность DoRest
+                        </h4>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Всего клиентов:</span>
+                                <span class="font-semibold text-blue-600" x-text="analytics?.total_clients || 0"></span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Общая выгода:</span>
+                                <span class="font-semibold text-green-600" x-text="formatAmount(analytics?.total_expected_benefit)"></span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Средняя выгода:</span>
+                                <span class="font-semibold text-purple-600" x-text="formatAmount(analytics?.average_benefit_per_client)"></span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-gray-600">Средний балл:</span>
+                                <span class="font-semibold text-orange-600" x-text="(analytics?.average_total_score || 0).toFixed(1) + '/40'"></span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gradient-to-r from-purple-100 to-blue-100 rounded-lg">
+                                <span class="text-purple-800 font-medium">Команда DoRest:</span>
+                                <span class="font-bold text-purple-800 text-lg" x-text="analytics?.team_performance || '0%'"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h4 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-chart-pie mr-2 text-green-500"></i>Распределение продуктов
+                        </h4>
+                        <div class="space-y-3" x-show="analytics?.product_distribution">
+                            <template x-for="[product, count] in Object.entries(analytics?.product_distribution || {})" :key="product">
+                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                    <div class="flex-1">
+                                        <span class="text-sm font-medium text-gray-700" x-text="product"></span>
+                                        <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                                            <div class="bg-gradient-to-r from-purple-600 to-blue-600 h-2 rounded-full" 
+                                                 :style="`width: ${(count / analytics?.total_clients) * 100}%`"></div>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4 text-right">
+                                        <span class="text-sm font-bold text-purple-600" x-text="count"></span>
+                                        <div class="text-xs text-gray-500" x-text="Math.round((count / analytics?.total_clients) * 100) + '%'"></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Push Demo Tab -->
+            <div x-show="activeTab === 'demo'" class="space-y-6">
+                <div class="bg-gradient-to-br from-purple-50 to-pink-100 rounded-xl p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-mobile-alt mr-2 text-purple-600"></i>Демонстрация пуш-уведомлений
+                    </h3>
+                    <p class="text-gray-600 mb-4">Посмотрите, как выглядят персонализированные пуш-уведомления на экране телефона.</p>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <button @click="showSamplePush('travel')" 
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-plane mr-2"></i>Карта для путешествий
+                        </button>
+                        <button @click="showSamplePush('premium')" 
+                                class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-crown mr-2"></i>Премиальная карта
+                        </button>
+                        <button @click="showSamplePush('credit')" 
+                                class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                            <i class="fas fa-credit-card mr-2"></i>Кредитная карта
+                        </button>
+                        <button @click="showSamplePush('fx')" 
+                                class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+                            <i class="fas fa-exchange-alt mr-2"></i>Обмен валют
+                        </button>
+                        <button @click="showSamplePush('deposit')" 
+                                class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors">
+                            <i class="fas fa-piggy-bank mr-2"></i>Депозиты
+                        </button>
+                        <button @click="showSamplePush('investment')" 
+                                class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+                            <i class="fas fa-chart-line mr-2"></i>Инвестиции
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex justify-center">
+                    <div class="phone-mockup" id="phoneMockup">
+                        <div class="phone-notch"></div>
+                        <div class="status-bar">
+                            <span>7:77</span>
+                            <span> 📶 🔋100%</span>
+                        </div>
+                        <div class="phone-screen">
+                            <div class="phone-wallpaper"></div>
+                            <div class="flex flex-wrap justify-center items-start pt-16">
+                                <div class="app-icon">
+                                    <i class="fas fa-university"></i>
+                                </div>
+                                <div class="app-icon">
+                                    <i class="fas fa-camera"></i>
+                                </div>
+                                <div class="app-icon">
+                                    <i class="fas fa-music"></i>
+                                </div>
+                                <div class="app-icon">
+                                    <i class="fas fa-envelope"></i>
+                                </div>
+                            </div>
+                            
+                            <div class="push-notification" id="pushNotification">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-8 h-8 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-university text-white text-sm"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="font-semibold text-gray-900 text-sm">DoRest Bank</div>
+                                        <div class="text-gray-800 text-sm mt-1" id="pushText">
+                                            Выберите пример пуш-уведомления выше
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function dorestApp() {
+            return {
+                activeTab: 'overview',
+                loading: false,
+                loadingMessage: '',
+                notification: { show: false, type: 'success', message: '' },
+                
+                // Data
+                dataSummary: {},
+                selectedClientCode: '',
+                clientRecommendation: null,
+                bulkResults: null,
+                analytics: null,
+                showAllResults: false,
+
+                async init() {
+                    await this.loadDataSummary();
+                    await this.loadLLMStatus();
+                },
+
+                showNotification(type, message) {
+                    this.notification = { show: true, type, message };
+                    setTimeout(() => this.notification.show = false, 5000);
+                },
+
+                async loadDataSummary() {
+                    this.loading = true;
+                    this.loadingMessage = 'Загрузка данных DoRest...';
+                    try {
+                        const response = await fetch('/api/data/summary');
+                        if (!response.ok) throw new Error('Ошибка загрузки данных');
+                        this.dataSummary = await response.json();
+                        this.showNotification('success', 'Данные DoRest загружены');
+                    } catch (error) {
+                        this.showNotification('error', 'Ошибка: ' + error.message);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                // LLM статус удален - используем только шаблоны
+
+                async analyzeClient() {
+                    if (!this.selectedClientCode) return;
+                    
+                    this.loading = true;
+                    this.loadingMessage = `Анализ клиента ${this.selectedClientCode}...`;
+                    try {
+                        const response = await fetch(`/api/recommendations/client/${this.selectedClientCode}`, {
+                            method: 'POST'
+                        });
+                        if (!response.ok) throw new Error('Клиент не найден');
+                        this.clientRecommendation = await response.json();
+                        this.showNotification('success', `Клиент ${this.clientRecommendation.client_name} проанализирован`);
+                    } catch (error) {
+                        this.showNotification('error', 'Ошибка: ' + error.message);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async processBulkRecommendations() {
+                    this.loading = true;
+                    this.loadingMessage = 'Массовая обработка DoRest...';
+                    try {
+                        const response = await fetch('/api/recommendations/bulk', {
+                            method: 'POST'
+                        });
+                        if (!response.ok) throw new Error('Ошибка обработки');
+                        this.bulkResults = await response.json();
+                        this.showNotification('success', `Обработано ${this.bulkResults.total_processed} клиентов`);
+                    } catch (error) {
+                        this.showNotification('error', 'Ошибка: ' + error.message);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async exportToCsv() {
+                    this.loading = true;
+                    this.loadingMessage = 'Экспорт DoRest в CSV...';
+                    try {
+                        const response = await fetch('/api/export/csv', {
+                            method: 'POST'
+                        });
+                        if (!response.ok) throw new Error('Ошибка экспорта');
+                        
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'dorest_client_recommendations.csv';
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                        
+                        this.showNotification('success', 'CSV файл DoRest скачан');
+                    } catch (error) {
+                        this.showNotification('error', 'Ошибка: ' + error.message);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async loadAnalytics() {
+                    this.loading = true;
+                    this.loadingMessage = 'Загрузка аналитики DoRest...';
+                    try {
+                        const response = await fetch('/api/analytics/summary');
+                        if (!response.ok) throw new Error('Ошибка загрузки аналитики');
+                        this.analytics = await response.json();
+                        this.showNotification('success', 'Аналитика DoRest загружена');
+                    } catch (error) {
+                        this.showNotification('error', 'Ошибка: ' + error.message);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async exportAnalytics() {
+                    this.loading = true;
+                    this.loadingMessage = 'Экспорт аналитики DoRest...';
+                    try {
+                        const response = await fetch('/api/export/analytics', {
+                            method: 'POST'
+                        });
+                        if (!response.ok) throw new Error('Ошибка экспорта');
+                        
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'dorest_full_analytics.csv';
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                        
+                        this.showNotification('success', 'Аналитика DoRest экспортирована');
+                    } catch (error) {
+                        this.showNotification('error', 'Ошибка: ' + error.message);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                showPushDemo(pushText) {
+                    this.activeTab = 'demo';
+                    setTimeout(() => {
+                        this.displayPushNotification(pushText);
+                    }, 500);
+                },
+
+                showSamplePush(type) {
+                    const samples = {
+                        travel: "Айгерим, в сентябре у вас много поездок на такси — 232 520 ₸. С картой для путешествий вернули бы ≈9 300 ₸ кешбэком. Оформить карту.",
+                        premium: "Данияр, у вас стабильно высокий остаток 1 577 073 ₸ и траты в ресторанах 514 370 ₸. Премиальная карта даст повышенный кешбэк и бесплатные снятия. Оформить сейчас.",
+                        credit: "Сабина, ваши топ-категории — Продукты питания, Кафе и рестораны. Кредитная карта даёт до 10% в любимых категориях и на онлайн-сервисы. Оформить карту.",
+                        fx: "Тимур, вы часто платите в USD. В приложении выгодный обмен и авто-покупка по целевому курсу. Настроить обмен.",
+                        deposit: "Камилла, у вас остаются свободные средства 450 000 ₸. Сберегательный депозит — максимальные 16,50% при готовности заморозить средства. Открыть вклад.",
+                        investment: "Арман, попробуйте инвестиции с низким порогом входа и без комиссий на старт. Открыть счёт."
+                    };
+                    this.displayPushNotification(samples[type]);
+                },
+
+                displayPushNotification(text) {
+                    const pushElement = document.getElementById('pushNotification');
+                    const textElement = document.getElementById('pushText');
+                    
+                    // Скрываем уведомление
+                    pushElement.classList.remove('show');
+                    
+                    setTimeout(() => {
+                        textElement.textContent = text;
+                        pushElement.classList.add('show');
+                        
+                        // Автоматически скрываем через 5 секунд
+                        setTimeout(() => {
+                            pushElement.classList.remove('show');
+                        }, 5000);
+                    }, 300);
+                },
+
+                formatAmount(amount) {
+                    if (!amount) return '0 ₸';
+                    return Math.round(amount).toLocaleString('ru-RU') + ' ₸';
+                },
+
+                formatNumber(num) {
+                    if (!num) return '0';
+                    return num.toLocaleString('ru-RU');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
